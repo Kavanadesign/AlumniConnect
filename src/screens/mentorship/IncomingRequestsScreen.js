@@ -15,6 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { getAllAlumni } from '../../services/alumniService';
+import { getStudentById } from '../../services/authService';
+
 import {
   getIncomingMentorshipRequests,
   updateMentorshipRequestStatus,
@@ -54,7 +56,18 @@ export default function IncomingRequestsScreen() {
         selectedAlumniId
       );
 
-      setRequests(data);
+      const requestsWithStudents = await Promise.all(
+        data.map(async (request) => {
+          const student = await getStudentById(request.studentId);
+
+          return {
+            ...request,
+            student,
+          };
+        })
+      );
+
+      setRequests(requestsWithStudents);
     } catch (error) {
       setFeedback(error.message || 'Could not load requests.');
     } finally {
@@ -81,10 +94,7 @@ export default function IncomingRequestsScreen() {
         status,
       });
 
-      const updatedRequests =
-        await getIncomingMentorshipRequests(selectedAlumniId);
-
-      setRequests(updatedRequests);
+      await loadRequests();
 
       setFeedback(
         status === 'accepted'
@@ -134,6 +144,28 @@ export default function IncomingRequestsScreen() {
         </View>
 
         <View style={styles.separator} />
+
+        <View style={styles.studentInfo}>
+          <Ionicons
+            name="person-circle-outline"
+            size={24}
+            color={COLORS.primary}
+          />
+
+          <View style={styles.studentDetails}>
+            <Text style={styles.label}>REQUESTED BY</Text>
+
+            <Text style={styles.studentName}>
+              {item.student?.fullName || 'Student profile unavailable'}
+            </Text>
+
+            {item.student && (
+              <Text style={styles.studentMeta}>
+                {item.student.department} · Class of {item.student.graduationYear}
+              </Text>
+            )}
+          </View>
+        </View>
 
         <Text style={styles.label}>Purpose</Text>
         <Text style={styles.bodyText}>{item.purpose}</Text>
@@ -425,6 +457,29 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.border,
     marginVertical: SPACING.md,
   },
+  studentInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.primaryLight,
+    padding: SPACING.md,
+    borderRadius: 10,
+    marginBottom: SPACING.md,
+  },
+  studentDetails: {
+    flex: 1,
+  },
+  studentName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginTop: 3,
+  },
+  studentMeta: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 3,
+  },
   label: {
     fontSize: 12,
     fontWeight: '700',
@@ -492,5 +547,6 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
 });
+
 
 

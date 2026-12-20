@@ -271,3 +271,11 @@ export async function logoutStudent() {
     throw new Error('Could not clear your local session. Please try again.');
   }
 }
+export async function getStudentById(studentId) {
+  if (!studentId) return null;
+
+  const users = await readUsers();
+  const student = users.find((item) => item.id === studentId);
+
+  return toPublicStudentProfile(student);
+}
